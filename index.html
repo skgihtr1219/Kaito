@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>経営学のトビラ - 中高生向け総合学習サイト</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Configuration for custom colors if needed -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#1e293b',
+              950: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN for premium analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Custom transition effects similar to React state updates */
+    .fade-in {
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .scale-up {
+      animation: scaleUp 0.2s ease-out;
+    }
+    @keyframes scaleUp {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    /* Simple custom scrollbar for sidebar lists */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col antialiased">
+
+  <!-- ================= PROTOTYPE CONTROLLER BAR ================= -->
+  <div class="bg-indigo-900 border-b border-indigo-700 py-2.5 px-4 sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="flex h-2.5 w-2.5 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-200">
+          プロトタイプ調整用シミュレーター:
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2" id="role-selector-container">
+        <span class="text-xs text-indigo-300 mr-1">現在の権限切替：</span>
+        <button onclick="changeUserRole('guest')" id="btn-role-guest" class="px-3 py-1 text-xs rounded font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+          ゲスト（未登録）
+        </button>
+        <button onclick="changeUserRole('free')" id="btn-role-free" class="px-3 py-1 text-xs rounded font-bold transition-all bg-blue-500 text-white shadow-md">
+          一般会員（無料）
+        </button>
+        <button onclick="changeUserRole('premium')" id="btn-role-premium" class="px-3 py-1 text-xs rounded font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+          👑 プレミアム会員
+        </button>
+        <button onclick="changeUserRole('admin')" id="btn-role-admin" class="px-3 py-1 text-xs rounded font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+          ⚙️ 管理者（案A: 動画追加）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEVEL UP ALERT OVERLAY ================= -->
+  <div id="level-up-alert" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-400 text-slate-950 px-6 py-3.5 rounded-2xl font-black shadow-2xl flex items-center gap-3 animate-bounce border border-yellow-300">
+    <i data-lucide="sparkles" class="h-6 w-6 animate-spin"></i>
+    <div>
+      <p class="text-sm">LEVEL UP! 経営者レベルが上昇しました！</p>
+      <p class="text-[11px] font-bold opacity-80" id="level-up-subtitle">現在のランク: Lv.2 『ルーキー起業家』</p>
+    </div>
+  </div>
+
+  <!-- ================= WEBSITE HEADER ================= -->
+  <header class="bg-slate-950/80 backdrop-blur-md border-b border-slate-800 py-4 px-6 sticky top-[53px] z-40">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl shadow-indigo-500/20 shadow-lg">
+          <i data-lucide="graduation-cap" class="h-6 w-6 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+              経営学のトビラ
+            </h1>
+            <span class="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded border border-indigo-500/30">中高生向け</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">未来を切り拓くビジネス力を、動画とクイズで完全攻略！</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <!-- ゲーミフィケーション: レベル＆XPゲージ（ヘッダー一体型） -->
+        <div id="header-xp-bar" class="hidden md:flex items-center gap-3 bg-slate-900/60 border border-slate-800 p-2 rounded-xl">
+          <div class="text-right">
+            <p class="text-[10px] font-extrabold text-slate-400" id="header-level-text">Lv.1 経営修行中</p>
+            <p class="text-[11px] font-black text-amber-400" id="header-xp-text">150 / 150 XP</p>
+          </div>
+          <div class="w-24 bg-slate-800 h-2.5 rounded-full overflow-hidden border border-slate-700">
+            <div id="header-xp-indicator" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-full transition-all duration-300" style="width: 50%;"></div>
+          </div>
+        </div>
+
+        <!-- ユーザーアカウント部分 -->
+        <div id="user-profile-zone">
+          <!-- JSで動的に書き換えます -->
+        </div>
+        
+        <button id="btn-upgrade-top" onclick="openPaymentModal()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs px-4 py-2 rounded-lg font-bold shadow-lg shadow-purple-500/20 transition-all flex items-center gap-1.5 animate-pulse">
+          👑 プレミアム化
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SPONSOR BANNER ADVERTISEMENT (Non-Premium only) ================= -->
+  <div id="sponsor-ad-banner" class="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border-b border-amber-500/20 py-2.5 px-4 text-center relative overflow-hidden transition-all">
+    <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap text-xs text-amber-300">
+      <span class="bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded text-[10px]">スポンサー広告</span>
+      <span>「高校生ビジネスアイデア甲子園2026」エントリー受付中！賞金30万円を掴め！</span>
+      <a href="#" class="underline font-bold hover:text-amber-200 inline-flex items-center gap-0.5">
+        詳しく見る <i data-lucide="arrow-right" class="h-3 w-3 inline"></i>
+      </a>
+    </div>
+    <p class="text-[9px] text-slate-500 mt-1">※プレミアム会員になると、サイト全体のすべての広告が自動的に非表示になります。</p>
+  </div>
+
+  <!-- ================= MAIN LAYOUT CONTAINER ================= -->
+  <main class="max-w-7xl mx-auto px-4 md:px-6 py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+    
+    <!-- ================= LEFT SIDEBAR: FILTER & SEARCH (3 Cols) ================= -->
+    <section class="lg:col-span-3 space-y-6">
+      
+      <!-- USER LEVEL CARD (MOBILE FRIENDLY) -->
+      <div id="sidebar-level-card" class="bg-gradient-to-tr from-slate-950 to-slate-900 border border-slate-800 p-4 rounded-2xl shadow-xl space-y-3.5">
+        <div class="flex items-center gap-3">
+          <div class="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-400">
+            <i data-lucide="zap" class="h-5 w-5 animate-pulse"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-black text-slate-400 uppercase">あなたの経営者レベル</h4>
+            <p class="text-lg font-black text-amber-400" id="sidebar-level-val">Level 1</p>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[10px] text-slate-400 font-bold">
+            <span>次のレベルまで</span>
+            <span id="sidebar-xp-needed">100 XP</span>
+          </div>
+          <div class="w-full bg-slate-850 h-2 rounded-full overflow-hidden">
+            <div id="sidebar-xp-indicator" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-full transition-all duration-300" style="width: 50%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH BOX -->
+      <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl shadow-xl">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="search" class="h-4 w-4 text-indigo-400"></i>
+          探したい動画を検索
+        </h3>
+        <div class="relative">
+          <input 
+            type="text" 
+            id="search-input"
+            oninput="handleSearchChange(event)"
+            placeholder="キーワード（例：4P, 財務...）" 
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 pl-10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+          <i data-lucide="search" class="absolute left-3.5 top-3 h-3.5 w-3.5 text-slate-500"></i>
+        </div>
+      </div>
+
+      <!-- CATEGORY SELECTOR -->
+      <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl shadow-xl">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="book-open" class="h-4 w-4 text-indigo-400"></i>
+          分野別ロードマップ
+        </h3>
+        <div class="space-y-1.5" id="category-filter-list">
+          <!-- JSで動的にボタンリストを生成 -->
+        </div>
+      </div>
+
+      <!-- DIFFICULTY FILTER -->
+      <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl shadow-xl">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="flame" class="h-4 w-4 text-indigo-400"></i>
+          難易度から探す
+        </h3>
+        <div class="flex gap-1.5" id="difficulty-filter-container">
+          <!-- JSで動的に作成 -->
+        </div>
+      </div>
+
+      <!-- CURRENT STATS BRIEFING -->
+      <div id="stats-briefing-card" class="bg-slate-950 border border-slate-800 p-4 rounded-2xl shadow-xl">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="award" class="h-4 w-4 text-indigo-400"></i>
+          現在の学習トロフィー
+        </h3>
+        <div class="space-y-3.5">
+          <div class="flex items-center gap-3">
+            <div class="p-2 bg-emerald-950/50 border border-emerald-500/20 rounded-xl">
+              <i data-lucide="check-circle" class="h-4 w-4 text-emerald-400"></i>
+            </div>
+            <div>
+              <p class="text-[10px] text-slate-400">完了した単元</p>
+              <p class="text-xs font-bold text-slate-200" id="stats-completed-units-text">
+                1 / 4 レッスン
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="p-2 bg-indigo-950/50 border border-indigo-500/20 rounded-xl">
+              <i data-lucide="sparkles" class="h-4 w-4 text-indigo-400"></i>
+            </div>
+            <div>
+              <p class="text-[10px] text-slate-400">獲得したバッジ</p>
+              <div class="flex flex-wrap gap-1 mt-1" id="stats-badges-container">
+                <!-- 動的にバッジを表示 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= CENTER: MAIN SCREEN (6 Cols) ================= -->
+    <section class="lg:col-span-6 space-y-6">
+      
+      <!-- ================= TAB NAVIGATION FOR MODES ================= -->
+      <div class="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shadow-xl">
+        <button
+          onclick="switchTab('video')"
+          id="tab-btn-video"
+          class="flex-1 py-3 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg"
+        >
+          <i data-lucide="video" class="h-4 w-4"></i>
+          動画レッスン
+        </button>
+        <button
+          onclick="switchTab('drill')"
+          id="tab-btn-drill"
+          class="flex-1 py-3 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 relative text-slate-400 hover:text-slate-200"
+        >
+          <i data-lucide="flame" class="h-4 w-4"></i>
+          一問一答ドリル
+        </button>
+        <button
+          onclick="switchTab('review')"
+          id="tab-btn-review"
+          class="flex-1 py-3 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 relative text-slate-400 hover:text-slate-200"
+        >
+          <i data-lucide="book-marked" class="h-4 w-4"></i>
+          弱点克服ストック
+          <span id="review-badge-count" class="hidden bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+            0
+          </span>
+        </button>
+      </div>
+
+      <!-- ================= TAB CONTENT A: VIDEO LESSONS ================= -->
+      <div id="tab-content-video" class="space-y-6">
+        <!-- VIDEO PLAYER & INFO -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+          <!-- VIDEO TOP DECORATION -->
+          <div class="p-4 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2" id="video-tags-container">
+              <!-- 動的書き換え -->
+            </div>
+            <button 
+              id="admin-delete-video-btn"
+              onclick="handleDeleteSelectedVideo()"
+              class="hidden text-xs text-rose-400 hover:text-rose-300 font-bold flex items-center gap-1 px-2 py-1 bg-rose-950/30 rounded border border-rose-500/20 transition-all"
+            >
+              <i data-lucide="trash-2" class="h-3 w-3"></i> 削除
+            </button>
+          </div>
+
+          <!-- VIDEO WRAPPER -->
+          <div class="relative bg-black aspect-video flex flex-col items-center justify-center group">
+            <iframe
+              id="video-iframe"
+              class="w-full h-full"
+              src=""
+              title=""
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <!-- VIDEO METADATA -->
+          <div class="p-5 space-y-3">
+            <h2 class="text-lg font-bold text-slate-100 leading-snug" id="video-title-element">
+              <!-- タイトル -->
+            </h2>
+            <p class="text-xs text-slate-400 leading-relaxed" id="video-desc-element">
+              <!-- 説明 -->
+            </p>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE QUIZ UNIT -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-2 h-full bg-indigo-600"></div>
+          
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-black text-slate-100 flex items-center gap-2">
+              <span class="p-1.5 bg-indigo-900/60 rounded-lg text-indigo-400">
+                <i data-lucide="graduation-cap" class="h-4 w-4"></i>
+              </span>
+              解答力テスト！この単元をマスターしよう (+50 XP)
+            </h3>
+            <span id="video-quiz-status-badge" class="hidden text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+              <i data-lucide="check-circle" class="h-3 w-3"></i> 合格済み
+            </span>
+          </div>
+
+          <!-- QUIZ CONTAINER -->
+          <div id="video-quiz-content-area">
+            <!-- JSで動的に記述 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB CONTENT B: ONE-BY-ONE DRILL ================= -->
+      <div id="tab-content-drill" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-2xl relative overflow-hidden space-y-6">
+        <div class="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-indigo-500 to-purple-600"></div>
+        
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-black text-slate-100 flex items-center gap-2">
+              <span class="p-1.5 bg-indigo-900/60 rounded-lg text-indigo-400">
+                <i data-lucide="flame" class="h-4 w-4"></i>
+              </span>
+              サクサク一問一答ドリル
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">重要な経営学のキーワードや考え方をスキマ時間に丸暗記！</p>
+          </div>
+          <span id="drill-progress-text" class="text-xs font-bold text-indigo-300 bg-indigo-950/60 border border-indigo-500/30 px-3 py-1 rounded-full">
+            問題 1 / 5
+          </span>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div id="drill-progressbar-wrapper" class="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
+          <div id="drill-progressbar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300" style="width: 20%;"></div>
+        </div>
+
+        <div id="drill-main-area">
+          <!-- 一問一答ドリルのコンテンツ部分（JSで動的生成） -->
+        </div>
+      </div>
+
+      <!-- ================= TAB CONTENT C: WEAKNESS BOOKMARKS (REVIEW LIST) ================= -->
+      <div id="tab-content-review" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-2xl relative overflow-hidden space-y-5">
+        <div class="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-purple-500 to-pink-600"></div>
+        
+        <div>
+          <h3 class="text-sm font-black text-slate-100 flex items-center gap-2">
+            <span class="p-1.5 bg-pink-950/60 rounded-lg text-pink-400">
+              <i data-lucide="book-marked" class="h-4 w-4"></i>
+            </span>
+            弱点克服ストック一覧
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">間違えた問題や、あとで見返したいお気に入りの一問一答リストです。</p>
+        </div>
+
+        <div id="review-list-container" class="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+          <!-- 弱点克服ストックの一覧表示（JSで動的レンダリング） -->
+        </div>
+      </div>
+
+      <!-- ================= ADMINISTRATOR: CONTENT ENLISTMENT (ADMIN ONLY) ================= -->
+      <div id="admin-content-panel" class="hidden bg-slate-950 border border-rose-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-2 h-full bg-rose-500"></div>
+        <h3 class="text-sm font-black text-rose-300 mb-4 flex items-center gap-2">
+          <i data-lucide="settings" class="h-4 w-4"></i>
+          管理者専用：新規学習コンテンツ（動画＆クイズ）追加フォーム
+        </h3>
+        
+        <form id="admin-video-form" onsubmit="handleAdminSubmitVideo(event)" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-400">講義タイトル</label>
+              <input 
+                type="text" 
+                id="admin-new-title"
+                placeholder="【◯分入門】〇〇の基本"
+                required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-400">YouTube動画ID (11文字)</label>
+              <input 
+                type="text" 
+                id="admin-new-youtube-id"
+                placeholder="dQw4w9WgXcQ"
+                required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-400">カテゴリ分類</label>
+              <select 
+                id="admin-new-category"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+              >
+                <option value="マーケティング">マーケティング</option>
+                <option value="財務・会計">財務・会計</option>
+                <option value="起業・戦略">起業・戦略</option>
+                <option value="お金 of 教養">お金の教養</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-400">難易度</label>
+              <select 
+                id="admin-new-difficulty"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+              >
+                <option value="初級">初級</option>
+                <option value="中級">中級</option>
+                <option value="上級">上級</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-400">学習想定時間</label>
+              <input 
+                type="text" 
+                id="admin-new-duration"
+                placeholder="5分"
+                value="5分"
+                required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold text-slate-400">動画・学習内容の分かりやすい解説テキスト</label>
+            <textarea 
+              id="admin-new-desc"
+              placeholder="このレッスンで学べるポイントについて..."
+              rows="2"
+              required
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+            ></textarea>
+          </div>
+
+          <div class="border-t border-slate-850 pt-4 space-y-3">
+            <h4 class="text-xs font-bold text-rose-300">連動するミニ理解クイズの追加</h4>
+            
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-400">クイズの問題文</label>
+              <input 
+                type="text" 
+                id="admin-new-quiz-q"
+                placeholder="マーケティング理論における、次の事例をなんと呼ぶ？"
+                required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-rose-500 text-slate-100"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="space-y-1">
+                <label class="text-[10px] text-slate-400">選択肢A</label>
+                <input type="text" id="admin-new-opt-a" placeholder="選択肢Aのテキスト" required class="w-full bg-slate-900 border border-slate-750 rounded-lg p-2 text-xs text-slate-100" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-[10px] text-slate-400">選択肢B</label>
+                <input type="text" id="admin-new-opt-b" placeholder="選択肢Bのテキスト" required class="w-full bg-slate-900 border border-slate-750 rounded-lg p-2 text-xs text-slate-100" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-[10px] text-slate-400">選択肢C</label>
+                <input type="text" id="admin-new-opt-c" placeholder="選択肢Cのテキスト" required class="w-full bg-slate-900 border border-slate-750 rounded-lg p-2 text-xs text-slate-100" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-bold text-slate-400">正解キー</label>
+                <select 
+                  id="admin-new-correct"
+                  class="w-full bg-slate-900 border border-slate-750 rounded-lg p-2 text-xs text-slate-100"
+                >
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                </select>
+              </div>
+              <div class="md:col-span-2 space-y-1.5">
+                <label class="text-[11px] font-bold text-slate-400">解法・解説（解答後に表示されます）</label>
+                <input 
+                  type="text" 
+                  id="admin-new-explanation"
+                  placeholder="解説をここに入力..." 
+                  required
+                  class="w-full bg-slate-900 border border-slate-750 rounded-lg p-2 text-xs text-slate-100" 
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-2 px-4 rounded-xl text-xs transition-all shadow-lg shadow-rose-600/20 flex items-center justify-center gap-1.5"
+          >
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            新規コンテンツを追加・本番反映
+          </button>
+        </form>
+      </div>
+
+    </section>
+
+    <!-- ================= RIGHT SIDEBAR: GRAPH ANALYTICS & RECOMENDED BOOKS (3 Cols) ================= -->
+    <section class="lg:col-span-3 space-y-6">
+      
+      <!-- PREMIUM ANALYTICS SHIELD OR RENDER -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="trending-up" class="h-4 w-4 text-indigo-400"></i>
+          学習進捗グラフ（プレミアム限定）
+        </h3>
+
+        <!-- プレミアム限定表示：グラフエリア -->
+        <div id="premium-charts-container" class="hidden space-y-4 fade-in">
+          <div class="bg-slate-900/50 border border-slate-800 p-2.5 rounded-xl">
+            <p class="text-[10px] text-indigo-300 font-bold mb-2">週間学習時間（時間/日）</p>
+            <div class="h-32 w-full">
+              <canvas id="weeklyProgressChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/50 border border-slate-800 p-2.5 rounded-xl">
+            <p class="text-[10px] text-emerald-300 font-bold mb-2">分野別理解度レーダー</p>
+            <div class="h-36 w-full flex items-center justify-center">
+              <canvas id="radarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ゲスト・一般会員向けロック画面 -->
+        <div id="chart-lock-container" class="p-5 text-center bg-slate-900/40 rounded-xl border border-dashed border-slate-800 space-y-4 relative">
+          <div class="absolute top-3 right-3 text-purple-400">
+            <i data-lucide="lock" class="h-4 w-4"></i>
+          </div>
+          <div class="mx-auto w-10 h-10 bg-purple-950/50 border border-purple-500/20 rounded-full flex items-center justify-center text-purple-400">
+            <i data-lucide="trending-up" class="h-5 w-5"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold text-purple-300">グラフ自動可視化機能</h4>
+            <p class="text-[10px] text-slate-400 leading-normal">
+              プレミアム会員になると、回答したクイズの正誤率や日々の学習時間データの詳細グラフが自動生成され、自分の弱点をピンポイントで対策できます！
+            </p>
+          </div>
+          <button
+            onclick="openPaymentModal()"
+            class="w-full bg-purple-600 hover:bg-purple-500 text-white text-xs py-2 rounded-lg font-bold shadow-md shadow-purple-600/10 transition-all flex items-center justify-center gap-1"
+          >
+            プレミアム特典を詳しく見る <i data-lucide="arrow-right" class="h-3 w-3"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= RECOMMENDED TEXTBOOKS (AFFILIATE UNIT) ================= -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="book-open" class="h-4 w-4 text-indigo-400"></i>
+          深く学びたい中高生の書籍紹介
+        </h3>
+        <div class="space-y-3.5" id="books-list-container">
+          <!-- JSで動的レンダリング -->
+        </div>
+      </div>
+
+      <!-- PLAYABLE TUTORIAL VIDEO LIST -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-1.5">
+          <i data-lucide="video" class="h-4 w-4 text-indigo-400"></i>
+          レッスン一覧（全 <span id="total-lessons-count">0</span> 件）
+        </h3>
+        <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1" id="lessons-sidebar-list">
+          <!-- JSで動的レンダリング -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="bg-slate-950 border-t border-slate-800 py-8 px-6 mt-12 text-slate-400 text-xs">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="space-y-1 text-center md:text-left">
+        <p class="font-bold text-slate-200 flex items-center justify-center md:justify-start gap-1.5">
+          <i data-lucide="graduation-cap" class="h-4 w-4 text-indigo-500"></i>
+          経営学のトビラ
+        </p>
+        <p class="text-[11px] text-slate-500">中高生向けの経営学総合学習プラットフォーム</p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-6 text-[11px]">
+        <a href="#" onclick="alert('利用規約（ダミーリンク）')" class="hover:text-indigo-400 transition-colors">利用規約</a>
+        <a href="#" onclick="alert('プライバシーポリシー（ダミーリンク）')" class="hover:text-indigo-400 transition-colors">プライバシー</a>
+        <a href="#" onclick="alert('運営会社・ボランティア事務局情報')" class="hover:text-indigo-400 transition-colors">運営元について</a>
+        <a href="#" onclick="openPaymentModal()" class="text-purple-400 hover:text-purple-300 font-bold">プレミアム解約申請</a>
+      </div>
+      <p class="text-[10px] text-slate-600">&copy; 2026 経営学のトビラ プロジェクトチーム. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL: STRIPE PREMIUM UPGRADE GATE ================= -->
+  <div id="payment-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl scale-up">
+      
+      <div class="p-5 bg-gradient-to-r from-purple-600 to-pink-600 text-white relative">
+        <button 
+          onclick="closePaymentModal()"
+          class="absolute top-4 right-4 text-white hover:text-slate-200 font-bold"
+        >
+          ✕
+        </button>
+        <h3 class="text-base font-black flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="h-5 w-5 fill-white"></i>
+          プレミアムプランへアップグレード
+        </h3>
+        <p class="text-xs text-purple-100 mt-1">未来のビジネスマスターを目指す、最高の学習体験を。</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-300">👑 プレミアムメンバーの特別な特典</p>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li class="flex items-center gap-2">
+              <i data-lucide="check-circle" class="h-4 w-4 text-purple-400 shrink-0"></i>
+              <span><strong>広告の完全シャットアウト</strong>（学習だけに全集中！）</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <i data-lucide="check-circle" class="h-4 w-4 text-purple-400 shrink-0"></i>
+              <span><strong>弱点発見！詳細データグラフ機能</strong>がマイページに開放</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <i data-lucide="check-circle" class="h-4 w-4 text-purple-400 shrink-0"></i>
+              <span>新着プレミアム学習レッスンへの先行アクセス</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="border-t border-slate-800 pt-4">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs text-slate-300 font-bold">月額利用料金</span>
+            <span class="text-lg font-black text-purple-400">500 円 <span class="text-xs text-slate-500 font-normal">/月</span></span>
+          </div>
+
+          <form onsubmit="handlePaymentSubmit(event)" class="space-y-3">
+            <div class="space-y-1">
+              <label class="text-[10px] text-slate-400 font-bold">クレジットカード番号</label>
+              <div class="relative">
+                <input 
+                  type="text" 
+                  id="card-number"
+                  required
+                  placeholder="4242 •••• •••• 4242" 
+                  class="w-full bg-slate-950 border border-slate-750 rounded-xl py-2 px-3 pl-10 text-xs text-slate-100 focus:outline-none focus:border-purple-500"
+                />
+                <i data-lucide="credit-card" class="absolute left-3 top-2.5 h-4 w-4 text-slate-500"></i>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="text-[10px] text-slate-400 font-bold">有効期限 (MM/YY)</label>
+                <input 
+                  type="text" 
+                  id="card-expiry"
+                  required
+                  placeholder="12/28" 
+                  class="w-full bg-slate-950 border border-slate-750 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="text-[10px] text-slate-400 font-bold">CVC (3桁セキュリティコード)</label>
+                <input 
+                  type="text" 
+                  id="card-cvc"
+                  required
+                  placeholder="123" 
+                  class="w-full bg-slate-950 border border-slate-750 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+            </div>
+
+            <button 
+              type="submit"
+              class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg shadow-purple-600/20 transition-all flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="unlock" class="h-4 w-4"></i>
+              安全な決済を行ってアップグレード
+            </button>
+            <p class="text-[9px] text-center text-slate-500">保護者の同意を得てからご決済ください。</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: NEW ACCOUNT / LOG IN SIMULATION ================= -->
+  <div id="login-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl scale-up">
+      
+      <div class="p-5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white relative">
+        <button 
+          onclick="closeLoginModal()"
+          class="absolute top-4 right-4 text-white hover:text-slate-200 font-bold"
+        >
+          ✕
+        </button>
+        <h3 class="text-sm font-black flex items-center gap-1.5">
+          <i data-lucide="user" class="h-4 w-4"></i>
+          無料アカウントを作成
+        </h3>
+        <p class="text-[11px] text-blue-100 mt-1">まずはニックネームを登録して、クイズに挑戦しよう！</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="space-y-1.5">
+          <label class="text-[10px] text-slate-400 font-bold">希望するニックネーム（中高生らしい名前など）</label>
+          <input 
+            type="text" 
+            id="login-username-input"
+            placeholder="例：天才マーケターみさき" 
+            class="w-full bg-slate-950 border border-slate-750 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-[10px] text-slate-400 font-bold">メールアドレス</label>
+          <input 
+            type="email" 
+            placeholder="yourname@domain.com" 
+            disabled
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-xs text-slate-500 cursor-not-allowed"
+          />
+          <p class="text-[9px] text-slate-500">※プロトタイプのため、ニックネームのみで即座にログイン可能です。</p>
+        </div>
+
+        <button 
+          onclick="handleLoginSubmit()"
+          class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all shadow-lg shadow-blue-600/20"
+        >
+          アカウントを作って学習を始める
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APP LOGIC (JAVASCRIPT) ================= -->
+  <script>
+    // --- 状態 (State) ---
+    let userRole = 'free'; // 'guest', 'free', 'premium', 'admin'
+    let selectedCategory = 'すべて';
+    let searchQuery = '';
+    let difficultyFilter = 'all'; // 'all', 'easy', 'medium'
+    let activeTab = 'video'; // 'video', 'drill', 'review'
+    
+    // ゲーミフィケーション
+    let xp = 150;
+    let level = 1;
+    let completedQuizzes = { 1: true }; 
+    let bookmarkedQuizzes = [];
+
+    // 一問一答ドリル
+    let drillIndex = 0;
+    let selectedDrillOption = '';
+    let drillSubmitted = false;
+    let drillScore = 0;
+    let drillCompleted = false;
+    let completedDrillCount = 0;
+    let isDrillMaster = false;
+
+    // ユーザー情報
+    let currentUsername = '未来の起業家くん';
+
+    // グラフオブジェクト
+    let progressChartInstance = null;
+    let radarChartInstance = null;
+
+    // --- コンテンツデータ ---
+    let videos = [...initialVideos];
+    let selectedVideo = videos[0];
+
+    // ローカルストレージ（あるいはメモリ）からのロード
+    const initialBooks = [
+      {
+        id: 1,
+        title: "中高生からのマーケティング入門",
+        author: "経営ノウハウ編集部",
+        price: "1,430円",
+        level: "超入門",
+        category: "マーケティング",
+        desc: "漫画とストーリーで、14歳からでも経営学がすんなり頭に入ってくる最高のベストセラー！",
+        buyUrl: "#"
+      },
+      {
+        id: 2,
+        title: "お父さんが教える13歳からの金融・経済",
+        author: "金融アカデミー著",
+        price: "1,650円",
+        level: "初級",
+        category: "お金の教養",
+        desc: "投資や起業、世界経済のしくみを、親子の会話調でとことん優しく解説した一冊。",
+        buyUrl: "#"
+      },
+      {
+        id: 3,
+        title: "ゼロからわかる！ビジネスモデルの教科書",
+        author: "戦略マネジメント研究会",
+        price: "1,870円",
+        level: "中級",
+        category: "起業・戦略",
+        desc: "メルカリや任天堂など、有名企業の儲けの仕組みをイラストつきで徹底解剖。",
+        buyUrl: "#"
+      }
+    ];
+
+    const initialVideosData = [
+      {
+        id: 1,
+        title: "【3分入門】マクドナルドの価格に学ぶ『マーケティングの4P』とは？",
+        youtubeId: "vB-1S411mZk",
+        category: "マーケティング",
+        difficulty: "初級",
+        duration: "3分",
+        description: "私たちが毎日目にする製品やサービス。その裏には『何を(Product)』『いくらで(Price)』『どこで(Place)』『どう広めるか(Promotion)』という4つの緻密な戦略が隠されています。身近なマックを例に楽しく学びましょう！",
+        quizzes: [
+          {
+            id: 101,
+            question: "マクドナルドが『100円コーヒー』を提供し、来店した客が一緒にハンバーガーを買うことを狙う戦略をマーケティングで何と呼ぶ？",
+            options: [
+              { key: "A", text: "ロスリーダー（おとり効果）戦略" },
+              { key: "B", text: "プレミアムプライシング戦略" },
+              { key: "C", text: "コストリーダーシップ戦略" }
+            ],
+            correct: "A",
+            explanation: "特定の超低価格商品（コーヒー）でお客さんを惹きつけ、利益率の高い他の商品（ハンバーガーやポテト）を一緒に買ってもらう戦略を「ロスリーダー」と言います。身近な4Pの『Price（価格）』戦略の代表例です！"
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "【会計の基礎】貸借対照表（B/S）を10分でサクッと理解する",
+        youtubeId: "3ToEvmO8gIk",
+        category: "財務・会計",
+        difficulty: "中級",
+        duration: "10分",
+        description: "企業の「お財布事情」を丸裸にする決算書、その代表格が『貸借対照表（バランスシート）』です。資産、負債、純資産という3つのパズルを組み合わせるだけで、どんな企業が健全なのかが見えてきます。",
+        quizzes: [
+          {
+            id: 201,
+            question: "貸借対照表において、将来返さなければいけない『借金』や『未払金』はどのグループに分類される？",
+            options: [
+              { key: "A", text: "資産の部" },
+              { key: "B", text: "負債の部" },
+              { key: "C", text: "純資産の部" }
+            ],
+            correct: "B",
+            explanation: "銀行からの借入金や、取引先に後で支払う約束をしている未払金などは「負債（いつか返済・支払う義務があるもの）」の部に分類されます。"
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "【起業のススメ】自分の好きをお集に変える『ビジネスモデルの作り方』",
+        youtubeId: "vB-1S411mZk",
+        category: "起業・戦略",
+        difficulty: "初級",
+        duration: "5分",
+        description: "「起業したいけど、何から始めればいいかわからない…」そんな中高生に向けて、アイデアを具体的なビジネスプランに落とし込む方法を解説。顧客の課題解決を軸にした「ビジネスモデルキャンバス」の超入門編です。",
+        quizzes: [
+          {
+            id: 301,
+            question: "ビジネスを始めるときに、最も最初に明確にするべき『顧客の課題（ペイン）』とはどういう意味？",
+            options: [
+              { key: "A", text: "ライバル企業が抱えている弱点のこと" },
+              { key: "B", text: "お客さんが日常で困っていることや、不満に思っていること" },
+              { key: "C", text: "国が定めている規制や法律のハードルのこと" }
+            ],
+            correct: "B",
+            explanation: "優れたビジネスはすべて「誰かの困りごと（ペイン）を解決すること」から始まります。顧客の悩みを特定し、それを解消する手段を提供することが価値になります。"
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "【行動経済学】つい買わせる魔法？『機会費用』と『サンクコスト』",
+        youtubeId: "3ToEvmO8gIk",
+        category: "お金の教養",
+        difficulty: "初級",
+        duration: "6分",
+        description: "なぜ私たちは「限定」や「割引」に弱いのか？「これを買ったせいで諦めた別の選択肢」＝機会費用と、「一度払ってしまって戻らないお金」＝サンクコストの罠を学び、賢いお金の選択力を身につけましょう。",
+        quizzes: [
+          {
+            id: 401,
+            question: "『つまらない映画だけど、せっかく1800円払ったから最後まで観なきゃ損だ』と考えて映画館に居続ける心理現象を何と呼ぶ？",
+            options: [
+              { key: "A", text: "機会費用の見落とし" },
+              { key: "B", text: "サンクコスト（埋没費用）の呪縛" },
+              { key: "C", text: "プロスペクト理論の応用" }
+            ],
+            correct: "B",
+            explanation: "すでに支払ってしまい、どうあがいても回収できないお金や時間のことを「サンクコスト」と呼びます。これに引きずられてさらに時間（機会）を無駄にしてしまうのは、ビジネスでも私生活でも避けたい罠です。"
+          }
+        ]
+      }
+    ];
+
+    const quickDrillQuizzes = [
+      {
+        id: 1001,
+        question: "企業の宣伝活動『4P』のうち、Promotion（プロモーション）に当たる活動は？",
+        options: [
+          { key: "A", text: "製品のデザインを新しくする" },
+          { key: "B", text: "テレビCMやSNSキャンペーンを行う" },
+          { key: "C", text: "商品を売る新しい店舗を増やす" }
+        ],
+        correct: "B",
+        explanation: "Promotionは「どう広めるか（販売促進）」。テレビCM、ネット広告、SNSでのPR活動、イベントなどが該当します！"
+      },
+      {
+        id: 1002,
+        question: "企業が一般の消費者に向けて直接モノやサービスを販売するビジネスモデルを何と呼ぶ？",
+        options: [
+          { key: "A", text: "B to B (Business to Business)" },
+          { key: "B", text: "B to C (Business to Consumer)" },
+          { key: "C", text: "C to C (Consumer to Consumer)" }
+        ],
+        correct: "B",
+        explanation: "B to C（一般消費者向け）です。コンビニやマクドナルド、服屋などがこれに当たります。B to Bは企業向け、C to Cはメルカリのような個人間取引です。"
+      },
+      {
+        id: 1003,
+        question: "売上高から、仕入れにかかった「売上原価」を引いて残る、最も基本の利益はどれ？",
+        options: [
+          { key: "A", text: "営業利益（えいぎょうりえき）" },
+          { key: "B", text: "売上総利益（うりあげそうりえき / 粗利）" },
+          { key: "C", text: "当期純利益（とうきじゅんりえき）" }
+        ],
+        correct: "B",
+        explanation: "「売上総利益（通称：粗利 - あらり）」です。売上から直接の原価を引いたもので、企業の稼ぎ出すパワーの土台となります。"
+      },
+      {
+        id: 1004,
+        question: "自社の「強み・弱み」と、世の中の「機会・脅威」を書き出して分析する、経営学のフレームワークは？",
+        options: [
+          { key: "A", text: "SWOT（スワット）分析" },
+          { key: "B", text: "PDCAサイクル" },
+          { key: "C", text: "3C（スリーシー）分析" }
+        ],
+        correct: "A",
+        explanation: "SWOT分析（Strengths, Weaknesses, Opportunities, Threats）です。企業の「内部」と「外部」を整理するのに最も有名な方法です。"
+      },
+      {
+        id: 1005,
+        question: "他社が簡単に真似できない、自社ならではの「圧倒的な強み」を意味する経営用語は？",
+        options: [
+          { key: "A", text: "コア・コンピタンス" },
+          { key: "B", text: "フランチャイズ" },
+          { key: "C", text: "クラウドファンディング" }
+        ],
+        correct: "A",
+        explanation: "コア・コンピタンス（Core Competence）です。例えばホンダのエンジン技術や、Appleの優れたブランド力・デザイン力などがこれに当たります。"
+      }
+    ];
+
+    videos = [...initialVideosData];
+    selectedVideo = videos[0];
+
+    // --- 各種レンダリング関数 ---
+
+    // ユーザー権限の変更シミュレーション
+    function changeUserRole(role) {
+      userRole = role;
+      if (role === 'guest') {
+        currentUsername = 'ゲスト';
+      } else if (role === 'free') {
+        currentUsername = '未来の起業家くん';
+      } else if (role === 'premium') {
+        currentUsername = 'スーパー経営エリート';
+      } else if (role === 'admin') {
+        currentUsername = '管理者';
+      }
+      
+      // ボタンのアクティブ状態の更新
+      const roles = ['guest', 'free', 'premium', 'admin'];
+      roles.forEach(r => {
+        const btn = document.getElementById(`btn-role-${r}`);
+        if (r === role) {
+          btn.className = `px-3 py-1 text-xs rounded font-bold transition-all ${
+            r === 'guest' ? 'bg-amber-500 text-slate-900 shadow-md' :
+            r === 'free' ? 'bg-blue-500 text-white shadow-md' :
+            r === 'premium' ? 'bg-purple-600 text-white shadow-md' :
+            'bg-rose-600 text-white shadow-md'
+          }`;
+        } else {
+          btn.className = "px-3 py-1 text-xs rounded font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700";
+        }
+      });
+
+      // UIをリロード
+      updateUI();
+    }
+
+    // 検索・フィルター
+    function handleSearchChange(e) {
+      searchQuery = e.target.value;
+      renderLessonsSidebar();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategorySelector();
+      renderLessonsSidebar();
+    }
+
+    function selectDifficulty(diff) {
+      difficultyFilter = diff;
+      renderDifficultySelector();
+      renderLessonsSidebar();
+    }
+
+    // タブ切り替え
+    function switchTab(tab) {
+      activeTab = tab;
+      const tabs = ['video', 'drill', 'review'];
+      
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const content = document.getElementById(`tab-content-${t}`);
+        if (t === tab) {
+          btn.className = `flex-1 py-3 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 ${
+            t === 'video' ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg' :
+            t === 'drill' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' :
+            'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg'
+          }`;
+          content.classList.remove('hidden');
+        } else {
+          btn.className = "flex-1 py-3 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200";
+          content.classList.add('hidden');
+        }
+      });
+
+      if (tab === 'drill') {
+        renderDrillSection();
+      } else if (tab === 'review') {
+        renderReviewSection();
+      }
+    }
+
+    // 経験値（XP）追加ロジック
+    function addXp(amount) {
+      if (userRole === 'guest') return;
+      xp += amount;
+      const targetXp = level * 150;
+      if (xp >= targetXp) {
+        level += 1;
+        xp = xp - targetXp;
+        triggerLevelUpAlert();
+      }
+      updateGamificationUI();
+    }
+
+    function triggerLevelUpAlert() {
+      const alertBox = document.getElementById('level-up-alert');
+      const subtitle = document.getElementById('level-up-subtitle');
+      subtitle.innerText = `現在のランク: Lv.${level} ${level >= 3 ? "『将来有望な若手CEO』" : "『ルーキー起業家』"}`;
+      alertBox.classList.remove('hidden');
+      setTimeout(() => {
+        alertBox.classList.add('hidden');
+      }, 4000);
+    }
+
+    // ================= DYNAMIC DOM RENDERERS =================
+
+    // プレミアム機能用のグラフ描画
+    function renderPremiumCharts() {
+      if (userRole !== 'premium') return;
+
+      // Chart.js 週間学習時間
+      const ctxProgress = document.getElementById('weeklyProgressChart').getContext('2d');
+      if (progressChartInstance) progressChartInstance.destroy();
+      progressChartInstance = new Chart(ctxProgress, {
+        type: 'line',
+        data: {
+          labels: ['月', '火', '水', '木', '金', '土', '日'],
+          datasets: [{
+            label: '学習時間(時間)',
+            data: [0.5, 1.2, 0.8, 2.0, 0.5, 3.2, 1.5],
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } },
+            y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+          }
+        }
+      });
+
+      // レーダーグラフ
+      const ctxRadar = document.getElementById('radarChart').getContext('2d');
+      if (radarChartInstance) radarChartInstance.destroy();
+      radarChartInstance = new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+          labels: ['マーケティング', '財務・会計', '起業・戦略', 'お金の教養'],
+          datasets: [{
+            label: '理解度',
+            data: [90, 65, 85, 75],
+            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+            borderColor: '#10b981',
+            pointBackgroundColor: '#10b981',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            r: {
+              grid: { color: '#334155' },
+              angleLines: { color: '#334155' },
+              pointLabels: { color: '#94a3b8', font: { size: 8 } },
+              ticks: { display: false },
+              suggestedMin: 0,
+              suggestedMax: 100
+            }
+          }
+        }
+      });
+    }
+
+    // ゲーミフィケーション、レベルのUI更新
+    function updateGamificationUI() {
+      const isGuest = userRole === 'guest';
+      const xpNeeded = level * 150;
+      const xpPercent = (xp / xpNeeded) * 100;
+
+      // ヘッダー側
+      const headerBar = document.getElementById('header-xp-bar');
+      if (isGuest) {
+        headerBar.classList.add('hidden');
+      } else {
+        headerBar.classList.remove('hidden');
+        document.getElementById('header-level-text').innerText = `Lv.${level} 経営修行中`;
+        document.getElementById('header-xp-text').innerText = `${xp} / ${xpNeeded} XP`;
+        document.getElementById('header-xp-indicator').style.width = `${xpPercent}%`;
+      }
+
+      // サイドバー側
+      const sidebarCard = document.getElementById('sidebar-level-card');
+      if (isGuest) {
+        sidebarCard.classList.add('hidden');
+      } else {
+        sidebarCard.classList.remove('hidden');
+        document.getElementById('sidebar-level-val').innerText = `Level ${level}`;
+        document.getElementById('sidebar-xp-needed').innerText = `${xpNeeded - xp} XP`;
+        document.getElementById('sidebar-xp-indicator').style.width = `${xpPercent}%`;
+      }
+
+      // トロフィー・バッジ側
+      const briefingCard = document.getElementById('stats-briefing-card');
+      if (isGuest) {
+        briefingCard.classList.add('hidden');
+      } else {
+        briefingCard.classList.remove('hidden');
+        document.getElementById('stats-completed-units-text').innerText = `${Object.keys(completedQuizzes).length} / ${videos.length} レッスン`;
+        
+        let badgesHtml = '<span class="text-[9px] bg-indigo-900/60 text-indigo-300 font-bold px-1.5 py-0.5 rounded border border-indigo-500/30">🔰 経営の第一歩</span>';
+        if (Object.keys(completedQuizzes).length >= 3) {
+          badgesHtml += '<span class="text-[9px] bg-purple-900/60 text-purple-300 font-bold px-1.5 py-0.5 rounded border border-purple-500/30">🏆 若手プロデューサー</span>';
+        }
+        if (isDrillMaster) {
+          badgesHtml += '<span class="text-[9px] bg-amber-900/60 text-amber-300 font-bold px-1.5 py-0.5 rounded border border-amber-500/30">👑 一問一答マスター</span>';
+        }
+        document.getElementById('stats-badges-container').innerHTML = badgesHtml;
+      }
+    }
+
+    // カテゴリフィルター
+    function renderCategorySelector() {
+      const categories = ['すべて', 'マーケティング', '財務・会計', '起業・戦略', 'お金の教養'];
+      const container = document.getElementById('category-filter-list');
+      container.innerHTML = categories.map(cat => `
+        <button
+          onclick="selectCategory('${cat}')"
+          class="w-full text-left py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition-all ${
+            selectedCategory === cat 
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' 
+              : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+          }"
+        >
+          <span>${cat}</span>
+          ${selectedCategory === cat ? '<i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>' : ''}
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // 難易度フィルター
+    function renderDifficultySelector() {
+      const difficulties = [
+        { key: 'all', label: 'すべて' },
+        { key: 'easy', label: '初級' },
+        { key: 'medium', label: '中級' }
+      ];
+      const container = document.getElementById('difficulty-filter-container');
+      container.innerHTML = difficulties.map(diff => `
+        <button
+          onclick="selectDifficulty('${diff.key}')"
+          class="flex-1 py-1.5 px-2 text-center rounded-lg text-xs font-bold transition-all ${
+            difficultyFilter === diff.key 
+              ? 'bg-slate-800 text-indigo-300 border border-indigo-500/40' 
+              : 'bg-slate-900 text-slate-400 hover:bg-slate-850 hover:text-slate-200 border border-slate-800'
+          }"
+        >
+          ${diff.label}
+        </button>
+      `).join('');
+    }
+
+    // レッスンサイドバーリスト
+    function renderLessonsSidebar() {
+      const filtered = videos.filter(video => {
+        const matchesCategory = selectedCategory === 'すべて' || video.category === selectedCategory;
+        
+        let matchesDifficulty = true;
+        if (difficultyFilter === 'easy') matchesDifficulty = video.difficulty === '初級';
+        if (difficultyFilter === 'medium') matchesDifficulty = video.difficulty === '中級';
+
+        const matchesSearch = video.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                              video.description.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesCategory && matchesDifficulty && matchesSearch;
+      });
+
+      document.getElementById('total-lessons-count').innerText = filtered.length;
+      
+      const container = document.getElementById('lessons-sidebar-list');
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">該当する動画はありません。</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(video => `
+        <button
+          onclick="selectVideo(${video.id})"
+          class="w-full text-left p-2 rounded-xl transition-all border flex items-center gap-3 ${
+            selectedVideo && selectedVideo.id === video.id 
+              ? 'bg-indigo-950/30 border-indigo-500/40 text-indigo-200' 
+              : 'bg-slate-900/40 border-slate-850 hover:bg-slate-900 text-slate-400 hover:text-slate-200'
+          }"
+        >
+          <div class="p-2.5 bg-slate-800 rounded-lg shrink-0">
+            <i data-lucide="play" class="h-3.5 w-3.5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h4 class="text-xs font-bold line-clamp-1">${video.title}</h4>
+            <div class="flex items-center gap-1.5 mt-0.5 text-[9px] text-slate-500">
+              <span>${video.category}</span>
+              <span>•</span>
+              <span>${video.duration}</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // ビデオ講義詳細 & 連動クイズの描画
+    function renderVideoSection() {
+      if (!selectedVideo) return;
+
+      // ビデオ上部ヘッダー
+      const isCompleted = completedQuizzes[selectedVideo.id];
+      const deleteBtn = document.getElementById('admin-delete-video-btn');
+      if (userRole === 'admin') {
+        deleteBtn.classList.remove('hidden');
+      } else {
+        deleteBtn.classList.add('hidden');
+      }
+
+      document.getElementById('video-tags-container').innerHTML = `
+        <span class="text-xs font-extrabold bg-blue-600/20 text-blue-400 px-2.5 py-1 rounded-full border border-blue-500/30">
+          ${selectedVideo.category}
+        </span>
+        <span class="text-xs font-semibold bg-slate-800 text-slate-300 px-2 py-1 rounded">
+          ⏱️ ${selectedVideo.duration}
+        </span>
+        <span class="text-[11px] font-bold text-amber-400 flex items-center gap-0.5">
+          ★ ${selectedVideo.difficulty}
+        </span>
+      `;
+
+      // iframe URL
+      const iframe = document.getElementById('video-iframe');
+      const expectedUrl = `https://www.youtube.com/embed/${selectedVideo.youtubeId}?autoplay=0&rel=0`;
+      if (iframe.src !== expectedUrl) {
+        iframe.src = expectedUrl;
+      }
+      iframe.title = selectedVideo.title;
+
+      // メタデータ
+      document.getElementById('video-title-element').innerText = selectedVideo.title;
+      document.getElementById('video-desc-element').innerText = selectedVideo.description;
+
+      // 合格済みバッジ
+      const completedBadge = document.getElementById('video-quiz-status-badge');
+      if (isCompleted) {
+        completedBadge.classList.remove('hidden');
+      } else {
+        completedBadge.classList.add('hidden');
+      }
+
+      // クイズ部分
+      const quizArea = document.getElementById('video-quiz-content-area');
+      if (userRole === 'guest') {
+        quizArea.innerHTML = `
+          <div class="p-6 bg-slate-900/60 rounded-xl text-center border border-slate-800 space-y-4">
+            <p class="text-xs text-slate-300">
+              💡 経営クイズに答えてポイントを貯めたり、学習履歴を保存するには無料のユーザー登録をしよう！
+            </p>
+            <button 
+              onclick="openLoginModal()"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-5 py-2.5 rounded-lg font-bold shadow-md transition-all inline-flex items-center gap-1.5 animate-pulse"
+            >
+              無料会員登録する
+            </button>
+          </div>
+        `;
+      } else {
+        const quiz = selectedVideo.quizzes[0];
+        const feedback = quizFeedback[quiz.id] || { submitted: false };
+        const selectedOption = quizAnswers[quiz.id] || '';
+
+        let quizHtml = `
+          <div class="space-y-3">
+            <p class="text-xs font-bold text-slate-200 bg-slate-900 p-3 rounded-lg border border-slate-800">
+              Q. ${quiz.question}
+            </p>
+            <div class="space-y-2">
+        `;
+
+        quiz.options.forEach(opt => {
+          const isSelected = selectedOption === opt.key;
+          let btnStyle = "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-850";
+          
+          if (feedback.submitted) {
+            if (opt.key === quiz.correct) {
+              btnStyle = "bg-emerald-950/60 border-emerald-500 text-emerald-300";
+            } else if (isSelected) {
+              btnStyle = "bg-rose-950/60 border-rose-500 text-rose-300";
+            } else {
+              btnStyle = "bg-slate-900 border-slate-800/40 text-slate-500 opacity-60";
+            }
+          } else if (isSelected) {
+            btnStyle = "bg-indigo-950/60 border-indigo-500 text-indigo-300 shadow-inner";
+          }
+
+          quizHtml += `
+            <button
+              ${feedback.submitted ? 'disabled' : ''}
+              onclick="submitVideoQuizAnswer(${selectedVideo.id}, ${quiz.id}, '${opt.key}', '${quiz.correct}')"
+              class="w-full text-left py-2.5 px-4 rounded-xl text-xs border font-semibold flex items-center justify-between transition-all ${btnStyle}"
+            >
+              <span>${opt.key}. ${opt.text}</span>
+              ${feedback.submitted && opt.key === quiz.correct ? '<i data-lucide="check-circle" class="h-4 w-4 text-emerald-400"></i>' : ''}
+            </button>
+          `;
+        });
+
+        quizHtml += `</div>`;
+
+        // 解説フィードバック表示
+        if (feedback.submitted) {
+          quizHtml += `
+            <div class="mt-4 p-4 bg-indigo-950/20 border border-indigo-500/20 rounded-xl space-y-1.5 fade-in">
+              <p class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+                経営センス解説
+              </p>
+              <p class="text-xs text-slate-300 leading-relaxed">${quiz.explanation}</p>
+            </div>
+          `;
+        }
+
+        quizHtml += `</div>`;
+        quizArea.innerHTML = quizHtml;
+        lucide.createIcons();
+      }
+    }
+
+    // ビデオリストで選択
+    function selectVideo(id) {
+      const found = videos.find(v => v.id === id);
+      if (found) {
+        selectedVideo = found;
+        renderLessonsSidebar();
+        renderVideoSection();
+      }
+    }
+
+    // クイズ回答処理
+    function submitVideoQuizAnswer(videoId, quizId, selectedOption, correctOption) {
+      if (quizFeedback[quizId]?.submitted) return;
+
+      quizAnswers[quizId] = selectedOption;
+      const isCorrect = selectedOption === correctOption;
+      
+      quizFeedback[quizId] = {
+        submitted: true,
+        isCorrect,
+        correctOption
+      };
+
+      if (isCorrect) {
+        completedQuizzes[videoId] = true;
+        addXp(50);
+      } else {
+        addXp(10);
+      }
+
+      renderVideoSection();
+      updateGamificationUI();
+    }
+
+    // 一問一答ドリルセクション
+    function renderDrillSection() {
+      const container = document.getElementById('drill-main-area');
+      const progressText = document.getElementById('drill-progress-text');
+      const progressBar = document.getElementById('drill-progressbar');
+      const progressbarWrapper = document.getElementById('drill-progressbar-wrapper');
+
+      if (userRole === 'guest') {
+        progressbarWrapper.classList.add('hidden');
+        progressText.classList.add('hidden');
+        container.innerHTML = `
+          <div class="p-6 bg-slate-900/60 rounded-xl text-center border border-slate-800 space-y-4">
+            <p class="text-xs text-slate-300">
+              💡 一問一答ドリルを解いて、称号バッジを獲得したり、学習成果をグラフで可視化するには無料会員登録が必要です！
+            </p>
+            <button 
+              onclick="openLoginModal()"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-5 py-2.5 rounded-lg font-bold shadow-md transition-all inline-flex items-center gap-1.5 animate-pulse"
+            >
+              無料会員登録してスタート
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      progressbarWrapper.classList.remove('hidden');
+      progressText.classList.remove('hidden');
+
+      if (drillCompleted) {
+        // 結果画面
+        progressText.classList.add('hidden');
+        progressbarWrapper.classList.add('hidden');
+        
+        let hasSpecialBadge = drillScore === quickDrillQuizzes.length;
+        
+        let適性 = "🔰 起業家マインド見習い中！伸びしろ抜群";
+        if (drillScore === 5) 適性 = "👑 超一流のカリスマ大富豪CEOレベル！";
+        else if (drillScore >= 3) 適性 = "🚀 期待の若手敏腕ビジネスリーダー級";
+
+        container.innerHTML = `
+          <div class="text-center py-6 space-y-6 scale-up">
+            <div class="inline-flex p-4 bg-purple-950/50 border border-purple-500/30 rounded-full text-purple-400">
+              <i data-lucide="award" class="h-10 w-10 animate-pulse"></i>
+            </div>
+            
+            <div class="space-y-2">
+              <h4 class="text-lg font-black text-slate-100">ドリル完了！お疲れさまでした！</h4>
+              <p class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-pink-400">
+                今回の成績: ${drillScore} / ${quickDrillQuizzes.length} 正解
+              </p>
+              <p class="text-xs text-slate-400">
+                現在の挑戦回数: ${completedDrillCount} 回
+              </p>
+            </div>
+
+            <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl max-w-sm mx-auto">
+              <p class="text-[10px] text-slate-500 uppercase tracking-widest font-black">あなたの推定経営適性レベル</p>
+              <p class="text-sm font-bold text-amber-400 mt-1">${適性}</p>
+            </div>
+
+            ${hasSpecialBadge ? `
+              <div class="bg-amber-500/10 border border-amber-500/30 p-3.5 rounded-xl max-w-sm mx-auto text-amber-300 space-y-1 text-center animate-bounce">
+                <p class="text-xs font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="sparkles" class="h-4 w-4 fill-amber-300"></i>
+                  スペシャルバッジ獲得！
+                </p>
+                <p class="text-[10px] text-slate-300">「👑 一問一答マスター」があなたのプロフィールに付与されました！</p>
+              </div>
+            ` : ''}
+
+            <div class="flex gap-3 justify-center">
+              <button
+                onclick="resetDrillGame()"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition-all shadow-md flex items-center gap-1"
+              >
+                <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> もう一度挑戦する
+              </button>
+              <button
+                onclick="switchTab('video')"
+                class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-5 py-2.5 rounded-xl text-xs border border-slate-700 transition-all"
+              >
+                動画レッスンに戻る
+              </button>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // 進行中画面
+      progressText.innerText = `問題 ${drillIndex + 1} / ${quickDrillQuizzes.length}`;
+      progressBar.style.width = `${((drillIndex) / quickDrillQuizzes.length) * 100}%`;
+
+      const quiz = quickDrillQuizzes[drillIndex];
+      const isBookmarked = bookmarkedQuizzes.some(q => q.id === quiz.id);
+
+      let optionsHtml = '';
+      quiz.options.forEach(opt => {
+        const isSelected = selectedDrillOption === opt.key;
+        const isCorrectAnswer = opt.key === quiz.correct;
+        
+        let btnStyle = "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-850 hover:border-slate-700";
+        let statusIcon = '';
+
+        if (drillSubmitted) {
+          if (isCorrectAnswer) {
+            btnStyle = "bg-emerald-950/60 border-emerald-500 text-emerald-300";
+            statusIcon = '<i data-lucide="check-circle" class="h-4 w-4 text-emerald-400 shrink-0"></i>';
+          } else if (isSelected) {
+            btnStyle = "bg-rose-950/60 border-rose-500 text-rose-300";
+            statusIcon = '<i data-lucide="x-circle" class="h-4 w-4 text-rose-400 shrink-0"></i>';
+          } else {
+            btnStyle = "bg-slate-900/40 border-slate-900/60 text-slate-600 opacity-50 cursor-not-allowed";
+          }
+        }
+
+        optionsHtml += `
+          <button
+            ${drillSubmitted ? 'disabled' : ''}
+            onclick="submitDrillAnswer('${opt.key}', '${quiz.correct}')"
+            class="w-full text-left py-3 px-4 rounded-xl text-xs border font-semibold flex items-center justify-between transition-all ${btnStyle}"
+          >
+            <span class="flex items-center gap-2">
+              <span class="w-5 h-5 bg-slate-800 text-[10px] text-slate-400 flex items-center justify-center rounded-lg border border-slate-700">
+                ${opt.key}
+              </span>
+              ${opt.text}
+            </span>
+            ${statusIcon}
+          </button>
+        `;
+      });
+
+      container.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="bg-slate-900 border border-slate-850 p-5 rounded-2xl relative shadow-inner">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-[9px] bg-indigo-600 text-white font-bold px-2 py-0.5 rounded border border-indigo-400/30">
+                一問一答 Q.${drillIndex + 1}
+              </span>
+              <button 
+                onclick="toggleManualBookmark(${quiz.id})"
+                class="text-slate-400 hover:text-rose-400 transition-colors p-1 rounded-lg ${isBookmarked ? 'text-rose-500' : ''}"
+                title="弱点ブックマークに登録"
+              >
+                <i data-lucide="bookmark" class="h-4 w-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}"></i>
+              </button>
+            </div>
+            <p class="text-sm font-bold text-slate-100 leading-relaxed">
+              ${quiz.question}
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            ${optionsHtml}
+          </div>
+
+          <!-- フィードバック & 次へボタン -->
+          ${drillSubmitted ? `
+            <div class="space-y-4 fade-in">
+              ${selectedDrillOption !== quiz.correct ? `
+                <p class="text-[10px] text-rose-400 font-bold flex items-center gap-1">
+                  <i data-lucide="alert-triangle" class="h-3 w-3"></i> 間違えた問題は自動的に「弱点克服ストック」に登録されました！後で復習できます。
+                </p>
+              ` : ''}
+              
+              <div class="p-4 bg-slate-900/80 border border-indigo-500/20 rounded-xl space-y-2">
+                <p class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="h-4 w-4"></i>
+                  サクッと経営解説
+                </p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  ${quiz.explanation}
+                </p>
+              </div>
+
+              <button
+                onclick="advanceDrill()"
+                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-lg flex items-center justify-center gap-1"
+              >
+                ${drillIndex === quickDrillQuizzes.length - 1 ? 'ドリルを完了する' : '次の問題へ'}
+                <i data-lucide="arrow-right" class="h-4 w-4"></i>
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitDrillAnswer(selectedOption, correctOption) {
+      if (drillSubmitted) return;
+      selectedDrillOption = selectedOption;
+      drillSubmitted = true;
+
+      const quiz = quickDrillQuizzes[drillIndex];
+
+      if (selectedOption === correctOption) {
+        drillScore += 1;
+        addXp(30);
+      } else {
+        addXp(5);
+        // ブックマークへ自動登録
+        if (!bookmarkedQuizzes.some(q => q.id === quiz.id)) {
+          bookmarkedQuizzes.push(quiz);
+        }
+      }
+
+      renderDrillSection();
+      renderReviewBadgeCount();
+    }
+
+    function toggleManualBookmark(quizId) {
+      const quiz = quickDrillQuizzes.find(q => q.id === quizId);
+      if (!quiz) return;
+
+      const index = bookmarkedQuizzes.findIndex(q => q.id === quizId);
+      if (index > -1) {
+        bookmarkedQuizzes.splice(index, 1);
+      } else {
+        bookmarkedQuizzes.push(quiz);
+      }
+
+      renderDrillSection();
+      renderReviewBadgeCount();
+    }
+
+    function advanceDrill() {
+      if (drillIndex < quickDrillQuizzes.length - 1) {
+        drillIndex += 1;
+        selectedDrillOption = '';
+        drillSubmitted = false;
+      } else {
+        drillCompleted = true;
+        completedDrillCount += 1;
+        if (drillScore === quickDrillQuizzes.length) {
+          isDrillMaster = true;
+          addXp(100);
+        }
+      }
+      renderDrillSection();
+      updateGamificationUI();
+    }
+
+    function resetDrillGame() {
+      drillIndex = 0;
+      selectedDrillOption = '';
+      drillSubmitted = false;
+      drillScore = 0;
+      drillCompleted = false;
+      renderDrillSection();
+    }
+
+    // 弱点克服ストックの描画
+    function renderReviewSection() {
+      const container = document.getElementById('review-list-container');
+      renderReviewBadgeCount();
+
+      if (bookmarkedQuizzes.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-slate-900/40 rounded-xl border border-dashed border-slate-800 space-y-3">
+            <i data-lucide="book-marked" class="h-8 w-8 text-slate-600 mx-auto"></i>
+            <p class="text-xs text-slate-400">ストックされている問題はありません。</p>
+            <p class="text-[10px] text-slate-500">一問一答ドリルで間違えるか、問題右上のブックマークマークを押すとここにたまります！</p>
+            <button 
+              onclick="switchTab('drill')" 
+              class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] px-4 py-2 rounded-lg font-bold"
+            >
+              ドリルを解いてみる
+            </button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = bookmarkedQuizzes.map((quiz, idx) => `
+        <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-3 relative fade-in">
+          <button 
+            onclick="removeReviewStock(${quiz.id})"
+            class="absolute top-4 right-4 text-rose-400 hover:text-slate-400 transition-colors"
+            title="ストックから削除"
+          >
+            <i data-lucide="trash-2" class="h-4 w-4"></i>
+          </button>
+
+          <span class="text-[9px] bg-purple-950 text-purple-300 font-extrabold px-2 py-0.5 rounded border border-purple-800/40">
+            復習 No.${idx + 1}
+          </span>
+          <p class="text-xs font-bold text-slate-100 pr-6">${quiz.question}</p>
+          
+          <div class="space-y-1 pt-1.5 border-t border-slate-800">
+            ${quiz.options.map(opt => `
+              <div 
+                class="text-[11px] p-2 rounded-lg font-semibold ${opt.key === quiz.correct ? 'bg-emerald-950/40 text-emerald-300 border border-emerald-800/30' : 'text-slate-400'}"
+              >
+                <span class="font-bold mr-1.5">${opt.key}.</span> ${opt.text} ${opt.key === quiz.correct ? '（正解）' : ''}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-indigo-950/30 p-2.5 rounded-lg text-[11px] text-indigo-300 leading-relaxed border border-indigo-900/40">
+            <strong>解説:</strong> ${quiz.explanation}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderReviewBadgeCount() {
+      const badge = document.getElementById('review-badge-count');
+      if (bookmarkedQuizzes.length > 0) {
+        badge.innerText = bookmarkedQuizzes.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function removeReviewStock(quizId) {
+      bookmarkedQuizzes = bookmarkedQuizzes.filter(q => q.id !== quizId);
+      renderReviewSection();
+    }
+
+    // 書籍おすすめアフィリエイトリスト
+    function renderRecommendedBooks() {
+      const container = document.getElementById('books-list-container');
+      container.innerHTML = initialBooks.map(book => `
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 hover:border-slate-700 transition-all space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-[9px] bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 px-1.5 py-0.5 rounded font-bold">
+              ${book.level}
+            </span>
+            <span class="text-xs font-bold text-emerald-400">${book.price}</span>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-100 hover:text-indigo-400 transition-colors line-clamp-1">
+              ${book.title}
+            </h4>
+            <p class="text-[10px] text-slate-500">${book.author}</p>
+          </div>
+          <p class="text-[10px] text-slate-400 line-clamp-2 leading-relaxed">
+            ${book.desc}
+          </p>
+          <button
+            onclick="simulateAffiliateClick()"
+            class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] py-1.5 rounded-lg font-bold flex items-center justify-center gap-1 border border-slate-700 transition-all"
+          >
+            書籍をチェックする <i data-lucide="arrow-right" class="h-3 w-3"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function simulateAffiliateClick() {
+      alert("Amazonなどの外部紹介リンクへ遷移するシミュレーションです（アフィリエイト収入の源泉）。");
+    }
+
+    // ユーザーヘッダー情報、プロフィール部分
+    function renderUserProfile() {
+      const isGuest = userRole === 'guest';
+      const container = document.getElementById('user-profile-zone');
+      
+      if (isGuest) {
+        container.innerHTML = `
+          <button 
+            onclick="openLoginModal()"
+            class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs px-4 py-2 rounded-lg font-bold shadow-md transition-all flex items-center gap-1.5"
+          >
+            <i data-lucide="user" class="h-3.5 w-3.5"></i>
+            無料会員登録する
+          </button>
+        `;
+      } else {
+        let label = "一般会員";
+        let colorClass = "bg-slate-800 text-slate-300";
+        if (userRole === 'premium') {
+          label = "👑 PREMIUM";
+          colorClass = "bg-purple-900/40 border border-purple-500/40 text-purple-400";
+        } else if (userRole === 'admin') {
+          label = "⚙️ ADMIN";
+          colorClass = "bg-rose-900/40 border border-rose-500/40 text-rose-400";
+        }
+
+        container.innerHTML = `
+          <div class="flex items-center gap-3 bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-xl">
+            <div class="text-right hidden sm:block">
+              <p class="text-xs font-bold text-slate-200">${currentUsername}</p>
+              <div class="flex items-center justify-end gap-1">
+                <span class="text-[10px] font-bold ${colorClass.includes('purple') ? 'text-purple-400' : colorClass.includes('rose') ? 'text-rose-400' : 'text-slate-400'}">
+                  ${label}
+                </span>
+              </div>
+            </div>
+            <div class="p-2 rounded-full ${colorClass}">
+              <i data-lucide="${userRole === 'premium' ? 'award' : 'user'}" class="h-4 w-4"></i>
+            </div>
+          </div>
+        `;
+      }
+
+      // プレミアム会員の場合、トップのプレミアム化ボタンを非表示
+      const upgradeBtn = document.getElementById('btn-upgrade-top');
+      if (userRole === 'premium' || userRole === 'admin') {
+        upgradeBtn.classList.add('hidden');
+      } else {
+        upgradeBtn.classList.remove('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    // ================= MODAL OPERATIONS =================
+
+    function openPaymentModal() {
+      document.getElementById('payment-modal').classList.remove('hidden');
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payment-modal').classList.add('hidden');
+    }
+
+    function handlePaymentSubmit(e) {
+      e.preventDefault();
+      const num = document.getElementById('card-number').value;
+      const exp = document.getElementById('card-expiry').value;
+      const cvc = document.getElementById('card-cvc').value;
+
+      if (!num || !exp || !cvc) {
+        alert("すべてのフィールドを入力してください。");
+        return;
+      }
+
+      changeUserRole('premium');
+      closePaymentModal();
+      alert("プレミアム会員にアップグレードされました！🎉 広告が非表示になり、詳細グラフ機能がアンロックされました。");
+    }
+
+    function openLoginModal() {
+      document.getElementById('login-modal').classList.remove('hidden');
+    }
+
+    function closeLoginModal() {
+      document.getElementById('login-modal').classList.add('hidden');
+    }
+
+    function handleLoginSubmit() {
+      const name = document.getElementById('login-username-input').value.trim();
+      if (!name) {
+        alert("ニックネームを入力してください。");
+        return;
+      }
+      currentUsername = name;
+      changeUserRole('free');
+      closeLoginModal();
+      alert(`いらっしゃい、${name}さん！今日から経営学の勉強をスタートしましょう！`);
+    }
+
+    // ================= ADMIN FUNCTIONS =================
+
+    function handleAdminSubmitVideo(e) {
+      e.preventDefault();
+
+      const title = document.getElementById('admin-new-title').value;
+      const yid = document.getElementById('admin-new-youtube-id').value;
+      const cat = document.getElementById('admin-new-category').value;
+      const diff = document.getElementById('admin-new-difficulty').value;
+      const dur = document.getElementById('admin-new-duration').value;
+      const desc = document.getElementById('admin-new-desc').value;
+      const quizQ = document.getElementById('admin-new-quiz-q').value;
+      const optA = document.getElementById('admin-new-opt-a').value;
+      const optB = document.getElementById('admin-new-opt-b').value;
+      const optC = document.getElementById('admin-new-opt-c').value;
+      const correct = document.getElementById('admin-new-correct').value;
+      const explanation = document.getElementById('admin-new-explanation').value;
+
+      const newVideo = {
+        id: Date.now(),
+        title: title,
+        youtubeId: yid,
+        category: cat,
+        difficulty: diff,
+        duration: dur,
+        description: desc,
+        quizzes: [{
+          id: Date.now() + 1,
+          question: quizQ,
+          options: [
+            { key: "A", text: optA },
+            { key: "B", text: optB },
+            { key: "C", text: optC }
+          ],
+          correct: correct,
+          explanation: explanation
+        }]
+      };
+
+      videos.unshift(newVideo);
+      selectedVideo = newVideo;
+      
+      alert("新しい講義とクイズを追加しました！");
+      document.getElementById('admin-video-form').reset();
+      updateUI();
+    }
+
+    function handleDeleteSelectedVideo() {
+      if (!selectedVideo) return;
+      if (confirm("本当にこの講義を削除しますか？")) {
+        videos = videos.filter(v => v.id !== selectedVideo.id);
+        selectedVideo = videos[0] || null;
+        updateUI();
+      }
+    }
+
+    // ================= CENTRAL UI UPDATER =================
+
+    function updateUI() {
+      // 広告の制御
+      const adBanner = document.getElementById('sponsor-ad-banner');
+      if (userRole === 'premium') {
+        adBanner.classList.add('hidden');
+      } else {
+        adBanner.classList.remove('hidden');
+      }
+
+      // 管理者パネル
+      const adminPanel = document.getElementById('admin-content-panel');
+      if (userRole === 'admin') {
+        adminPanel.classList.remove('hidden');
+      } else {
+        adminPanel.classList.add('hidden');
+      }
+
+      // チャート/ロック画面の切り替え
+      const chartLock = document.getElementById('chart-lock-container');
+      const premiumCharts = document.getElementById('premium-charts-container');
+      if (userRole === 'premium') {
+        chartLock.classList.add('hidden');
+        premiumCharts.classList.remove('hidden');
+        renderPremiumCharts();
+      } else {
+        chartLock.classList.remove('hidden');
+        premiumCharts.classList.add('hidden');
+      }
+
+      // レンダー各種
+      renderUserProfile();
+      updateGamificationUI();
+      renderCategorySelector();
+      renderDifficultySelector();
+      renderLessonsSidebar();
+      renderVideoSection();
+      renderRecommendedBooks();
+
+      // アクティブタブに応じた更新
+      if (activeTab === 'drill') {
+        renderDrillSection();
+      } else if (activeTab === 'review') {
+        renderReviewSection();
+      }
+    }
+
+    // --- 初回ロード時に起動 ---
+    window.onload = function() {
+      updateUI();
+    }
+  </script>
+</body>
+</html>
